@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rx Gap Finder</title>
+<style>
+  :root{
+    --bg:#f4f5f3;--panel:#fff;--ink:#1f2a26;--soft:#5c6964;--faint:#94a09b;
+    --line:#e2e6e2;--head:#eef1ee;--accent:#0b6b53;--accent-d:#095843;
+    --loss:#c0392b;--loss-bg:#fdecea;--pos:#1e7a52;--warn-bg:#fef6e0;--warn-b:#e6cf7e;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;padding:26px 20px 80px;}
+  .wrap{max-width:1040px;margin:0 auto;}
+  .topbar{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:12px;}
+  .topbar h1{font-size:19px;font-weight:700;letter-spacing:-.2px;}
+  .topbar .src{font-size:12px;color:var(--faint);}
+  .lede{color:var(--soft);font-size:13.5px;margin:10px 0 22px;max-width:780px;}
+  .lede code{background:#e8ece8;padding:1px 5px;border-radius:3px;font-size:12.5px;}
+
+  /* data source bar */
+  .srcbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:14px;}
+  .srcbar .lbl{font-size:13px;font-weight:600;}
+  .btn{font-size:13px;font-weight:600;font-family:inherit;border:none;border-radius:7px;padding:9px 16px;cursor:pointer;transition:background .15s,transform .05s;}
+  .btn-p{color:#fff;background:var(--accent);}
+  .btn-p:hover{background:var(--accent-d);}
+  .btn-s{color:var(--accent);background:#e4f0e9;}
+  .btn-s:hover{background:#d4e8dd;}
+  .btn:active{transform:translateY(1px);}
+  .pillstate{font-size:12.5px;color:var(--faint);margin-left:auto;}
+  .pillstate b{color:var(--soft);}
+
+  .banner{background:var(--warn-bg);border:1px solid var(--warn-b);color:#6b5410;font-size:12.5px;border-radius:7px;padding:9px 13px;margin-bottom:18px;}
+  .banner.real{background:#e4f0e9;border-color:#9ecbb5;color:var(--accent-d);}
+
+  /* mapping */
+  #mapper{display:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:18px;}
+  #mapper.show{display:block;}
+  #mapper h3{font-size:15px;margin-bottom:4px;}
+  #mapper p{font-size:13px;color:var(--soft);margin-bottom:14px;}
+  .maprow{display:grid;grid-template-columns:200px 1fr;gap:12px;align-items:center;margin-bottom:9px;}
+  .maprow label{font-size:13px;font-weight:600;}
+  .maprow select{font-family:inherit;font-size:13px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;width:100%;}
+  .maprow .opt{font-size:11.5px;color:var(--faint);font-weight:400;display:block;}
+
+  section{margin-bottom:30px;}
+  h2{font-size:16px;font-weight:700;margin-bottom:3px;}
+  .h2note{font-size:12.5px;color:var(--soft);margin-bottom:12px;}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px;}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:15px 16px;}
+  .kpi .k-l{font-size:11px;letter-spacing:.03em;text-transform:uppercase;color:var(--faint);margin-bottom:6px;}
+  .kpi .k-v{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:23px;font-weight:600;letter-spacing:-.5px;}
+
+  .controls{display:flex;align-items:center;gap:16px;margin:0 2px 10px;font-size:13px;color:var(--soft);flex-wrap:wrap;}
+  .controls label{cursor:pointer;display:flex;align-items:center;gap:6px;}
+  .controls select{font-family:inherit;font-size:12.5px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{background:var(--head);text-align:right;padding:9px 13px;font-size:11px;letter-spacing:.03em;text-transform:uppercase;color:var(--soft);font-weight:600;border-bottom:1px solid var(--line);white-space:nowrap;}
+  th.l{text-align:left;}
+  th.sortable{cursor:pointer;user-select:none;}
+  th.sortable:hover{color:var(--ink);}
+  th.sortable::after{content:" ⇅";opacity:.35;font-size:10px;}
+  td{padding:8px 13px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;}
+  td.l{text-align:left;}
+  tr:last-child td{border-bottom:none;}
+  tr.under{background:var(--loss-bg);}
+  .drug{font-weight:600;}
+  .ndc{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--faint);}
+  .num{font-family:"SF Mono",ui-monospace,Menlo,monospace;}
+  .neg{color:var(--loss);font-weight:600;}
+  .pos{color:var(--pos);}
+  .pill{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;background:#eef1ee;color:var(--soft);}
+  .status{font-size:11px;font-weight:600;text-transform:uppercase;}
+  .status.u{color:var(--loss);}.status.o{color:var(--pos);}
+
+  /* spread bars */
+  .spreadrow{padding:11px 13px;border-bottom:1px solid var(--line);}
+  .spreadrow:last-child{border-bottom:none;}
+  .spreadhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;}
+  .spreadhead .nm{font-weight:600;font-size:13.5px;}
+  .spreadhead .gap{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--soft);}
+  .payers{display:flex;flex-direction:column;gap:5px;}
+  .prow{display:grid;grid-template-columns:130px 1fr 64px;align-items:center;gap:10px;}
+  .prow .pn{font-size:12px;color:var(--soft);}
+  .ptrack{position:relative;height:18px;background:#f0f2ef;border-radius:4px;overflow:hidden;}
+  .pmid{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#cdd5cf;}
+  .pfill{position:absolute;top:0;bottom:0;border-radius:3px;}
+  .pfill.p{background:var(--pos);left:50%;}.pfill.n{background:var(--loss);right:50%;}
+  .pv{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:12px;font-weight:600;text-align:right;}
+
+  .empty{padding:30px;text-align:center;color:var(--faint);font-size:13.5px;}
+  #results{display:none;}#results.show{display:block;}
+  .note{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--faint);line-height:1.6;}
+  .file-in{display:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <h1>Rx Gap Finder</h1>
+    <span class="src">reimbursement vs. acquisition cost · per claim</span>
+  </div>
+  <p class="lede">Finds where insurance pays below what a drug costs us, and where the same drug pays differently across plans. Runs on a BestRX export — drag in a <code>.csv</code> with NDC, plan, quantity, reimbursement, and cost. No data leaves this page.</p>
+
+  <div class="srcbar">
+    <span class="lbl">Data:</span>
+    <button class="btn btn-p" id="loadBtn">Load BestRX export (.csv)</button>
+    <button class="btn btn-s" id="sampleBtn">Use sample data</button>
+    <input type="file" id="fileIn" class="file-in" accept=".csv">
+    <span class="pillstate" id="state">No data loaded</span>
+  </div>
+
+  <div class="banner" id="banner">Showing <b>sample data</b> with real NDCs — cost &amp; reimbursement are placeholders. Load a real export to see actual gaps.</div>
+
+  <!-- column mapper -->
+  <div id="mapper">
+    <h3>Match your columns</h3>
+    <p>Your file's headers are on the right of each row — tell the tool which is which. It remembers common names automatically.</p>
+    <div class="maprow"><label>NDC <span class="opt">drug identifier</span></label><select data-f="ndc"></select></div>
+    <div class="maprow"><label>Drug name</label><select data-f="drug"></select></div>
+    <div class="maprow"><label>Plan / PBM</label><select data-f="plan"></select></div>
+    <div class="maprow"><label>Quantity / fills <span class="opt">number of fills in the period</span></label><select data-f="fills"></select></div>
+    <div class="maprow"><label>Reimbursement <span class="opt">paid per fill</span></label><select data-f="reimb"></select></div>
+    <div class="maprow"><label>Acquisition cost <span class="opt">our net cost per fill</span></label><select data-f="cost"></select></div>
+    <div style="margin-top:14px"><button class="btn btn-p" id="runMap">Run analysis →</button></div>
+  </div>
+
+  <!-- results -->
+  <div id="results">
+    <div class="kpis">
+      <div class="kpi"><div class="k-l">Monthly bleed</div><div class="k-v neg" id="k-bleed">—</div></div>
+      <div class="kpi"><div class="k-l">Underwater combos</div><div class="k-v" id="k-count">—</div></div>
+      <div class="kpi"><div class="k-l">Net (all claims)</div><div class="k-v" id="k-net">—</div></div>
+      <div class="kpi"><div class="k-l">Widest payer gap</div><div class="k-v" id="k-gap">—</div></div>
+    </div>
+
+    <section>
+      <h2>Where we're losing money</h2>
+      <p class="h2note">Every drug + plan combination paying below our cost, ranked by total dollars lost per month.</p>
+      <div class="controls">
+        <label><input type="checkbox" id="underOnly" checked> Underwater only</label>
+        <label>Plan:
+          <select id="planFilter"><option value="">All plans</option></select>
+        </label>
+        <span style="color:var(--faint)">· click a header to sort</span>
+      </div>
+      <div class="panel">
+        <table>
+          <thead><tr>
+            <th class="l sortable" data-k="drug">Drug</th>
+            <th class="l">NDC</th>
+            <th class="l">Plan</th>
+            <th class="sortable" data-k="fills">Fills/mo</th>
+            <th class="sortable" data-k="cost">Cost</th>
+            <th class="sortable" data-k="reimb">Reimb.</th>
+            <th class="sortable" data-k="margin">Margin/fill</th>
+            <th class="sortable" data-k="monthly">Monthly</th>
+            <th class="l">Status</th>
+          </tr></thead>
+          <tbody id="claimRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Same drug, different payer</h2>
+      <p class="h2note">For drugs billed to more than one plan — what each pays, and the gap between best and worst. Sorted by widest gap.</p>
+      <div class="panel" id="spreadPanel"></div>
+    </section>
+
+    <p class="note" id="footnote"></p>
+  </div>
+
+</div>
+
+<script>
+// ---------- sample data: real NDCs, placeholder economics ----------
+const SAMPLE = [
+  {ndc:"59651-0854-99", drug:"Metformin HCL 500mg",       plan:"Aetna",           fills:75, reimb:2.80, cost:1.20},
+  {ndc:"59651-0854-99", drug:"Metformin HCL 500mg",       plan:"Geisinger HP",    fills:30, reimb:0.95, cost:1.20},
+  {ndc:"59651-0854-99", drug:"Metformin HCL 500mg",       plan:"Gold Club (cash)",fills:25, reimb:4.00, cost:1.20},
+  {ndc:"72205-0022-99", drug:"Atorvastatin 10mg",         plan:"Navitus",         fills:45, reimb:4.20, cost:2.50},
+  {ndc:"72205-0022-99", drug:"Atorvastatin 10mg",         plan:"Aetna",           fills:40, reimb:3.10, cost:2.50},
+  {ndc:"72205-0024-99", drug:"Atorvastatin Calcium 40mg", plan:"Geisinger HP",    fills:30, reimb:2.70, cost:3.10},
+  {ndc:"31722-0713-10", drug:"Pantoprazole ER 40mg",      plan:"Aetna",           fills:35, reimb:3.30, cost:4.20},
+  {ndc:"31722-0713-10", drug:"Pantoprazole ER 40mg",      plan:"Navitus",         fills:20, reimb:5.10, cost:4.20},
+  {ndc:"31722-0713-10", drug:"Pantoprazole ER 40mg",      plan:"Gold Club (cash)",fills:12, reimb:6.00, cost:4.20},
+  {ndc:"68382-0132-10", drug:"Tamsulosin 0.4mg",          plan:"Aetna",           fills:50, reimb:1.40, cost:2.10},
+  {ndc:"68382-0132-10", drug:"Tamsulosin 0.4mg",          plan:"Medicare Part D", fills:25, reimb:2.45, cost:2.10},
+  {ndc:"64380-0737-06", drug:"Vitamin D 50,000 IU",       plan:"Medicare Part D", fills:35, reimb:0.40, cost:0.85},
+  {ndc:"55111-0644-10", drug:"Omeprazole DR 20mg",        plan:"Aetna",           fills:35, reimb:3.60, cost:2.80},
+  {ndc:"60505-0829-01", drug:"Fluticasone Nasal Spray",   plan:"Navitus",         fills:35, reimb:9.50, cost:12.00},
+  {ndc:"69097-0128-15", drug:"Amlodipine Besylate 10mg",  plan:"Aetna",           fills:30, reimb:2.20, cost:1.10},
+  {ndc:"23155-0008-10", drug:"Hydrochlorothiazide 25mg",  plan:"Medicare Part D", fills:30, reimb:1.60, cost:0.95},
+];
+
+// header synonyms for auto-mapping
+const SYN = {
+  ndc:["ndc","ndc #","ndc#","ndc number","drug ndc"],
+  drug:["drug","drug name","name","product","description","item"],
+  plan:["plan","pbm","insurance","payer","plan name","ins plan","third party"],
+  fills:["fills","fills/mo","quantity","qty","total rxs","rx count","# of rx","scripts","claims"],
+  reimb:["reimb","reimbursement","paid","amount paid","total paid","third party paid","tp paid","gross amount due","reimbursed"],
+  cost:["cost","acquisition cost","acq cost","rx acq","acq","net cost","cost to bill","our cost"],
+};
+
+const money = n => (n<0?"−$":"$") + Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const money0 = n => (n<0?"−$":"$") + Math.abs(Math.round(n)).toLocaleString();
+
+let rows=[], sortKey="monthly", sortAsc=true, isReal=false;
+
+// ---------- CSV parse (handles quoted fields) ----------
+function parseCSV(text){
+  const lines=text.replace(/\r/g,"").split("\n").filter(l=>l.trim().length);
+  const parse=l=>{const o=[];let c="",q=false;for(let i=0;i<l.length;i++){const ch=l[i];
+    if(ch==='"'){if(q&&l[i+1]==='"'){c+='"';i++;}else q=!q;}
+    else if(ch===","&&!q){o.push(c);c="";}else c+=ch;}o.push(c);return o.map(s=>s.trim());};
+  const headers=parse(lines[0]);
+  const data=lines.slice(1).map(l=>{const v=parse(l);const r={};headers.forEach((h,i)=>r[h]=v[i]??"");return r;});
+  return {headers,data};
+}
+
+// ---------- mapping UI ----------
+let parsed=null;
+function showMapper(headers){
+  document.getElementById("mapper").classList.add("show");
+  document.querySelectorAll("#mapper select").forEach(sel=>{
+    const f=sel.dataset.f;
+    sel.innerHTML='<option value="">— none —</option>'+headers.map(h=>`<option value="${h}">${h}</option>`).join("");
+    // auto-pick
+    const guess=headers.find(h=>SYN[f].includes(h.toLowerCase().trim()));
+    if(guess) sel.value=guess;
+  });
+}
+
+function buildFromMap(){
+  const m={};document.querySelectorAll("#mapper select").forEach(s=>m[s.dataset.f]=s.value);
+  const num=v=>{const n=parseFloat(String(v).replace(/[$,]/g,""));return isNaN(n)?0:n;};
+  rows=parsed.data.map(r=>({
+    ndc:r[m.ndc]||"", drug:r[m.drug]||r[m.ndc]||"(unnamed)", plan:r[m.plan]||"(no plan)",
+    fills:num(r[m.fills])||1, reimb:num(r[m.reimb]), cost:num(r[m.cost])
+  })).filter(r=>r.reimb||r.cost);
+  isReal=true;
+  document.getElementById("mapper").classList.remove("show");
+  render();
+}
+
+// ---------- load handlers ----------
+document.getElementById("sampleBtn").onclick=()=>{
+  rows=SAMPLE.map(r=>({...r})); isReal=false;
+  document.getElementById("mapper").classList.remove("show");
+  document.getElementById("state").innerHTML="<b>Sample data</b> · 16 claim lines";
+  render();
+};
+document.getElementById("loadBtn").onclick=()=>document.getElementById("fileIn").click();
+document.getElementById("fileIn").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=ev=>{parsed=parseCSV(ev.target.result);
+    document.getElementById("state").innerHTML="<b>"+f.name+"</b> · "+parsed.data.length+" rows";
+    document.getElementById("results").classList.remove("show");
+    showMapper(parsed.headers);};
+  rd.readAsText(f);
+};
+document.getElementById("runMap").onclick=buildFromMap;
+
+// ---------- render ----------
+function computed(){return rows.map(r=>{const margin=r.reimb-r.cost;return{...r,margin,monthly:margin*r.fills,under:margin<0};});}
+
+function render(){
+  const data=computed();
+  // banner
+  const b=document.getElementById("banner");
+  if(isReal){b.className="banner real";b.innerHTML="Showing <b>your real export</b> — "+data.length+" claim lines analyzed.";}
+  else{b.className="banner";b.innerHTML="Showing <b>sample data</b> with real NDCs — cost &amp; reimbursement are placeholders. Load a real export to see actual gaps.";}
+
+  document.getElementById("results").classList.add("show");
+
+  // KPIs
+  const unders=data.filter(r=>r.under);
+  const bleed=unders.reduce((s,r)=>s+r.monthly,0);
+  const net=data.reduce((s,r)=>s+r.monthly,0);
+  document.getElementById("k-bleed").textContent=money0(bleed);
+  document.getElementById("k-count").textContent=unders.length+" / "+data.length;
+  const netEl=document.getElementById("k-net");netEl.textContent=money0(net);netEl.className="k-v "+(net<0?"neg":"pos");
+
+  // spreads (per NDC, >1 plan)
+  const byNdc={};
+  data.forEach(r=>{(byNdc[r.ndc]=byNdc[r.ndc]||{drug:r.drug,items:[]}).items.push(r);});
+  const spreads=Object.values(byNdc).filter(g=>g.items.length>1).map(g=>{
+    const ms=g.items.map(i=>i.margin);return{...g,gap:Math.max(...ms)-Math.min(...ms)};
+  }).sort((a,b)=>b.gap-a.gap);
+  document.getElementById("k-gap").textContent=spreads.length?money(spreads[0].gap):"—";
+
+  // plan filter
+  const planSel=document.getElementById("planFilter");
+  const plans=[...new Set(data.map(r=>r.plan))].sort();
+  const cur=planSel.value;
+  planSel.innerHTML='<option value="">All plans</option>'+plans.map(p=>`<option${p===cur?' selected':''}>${p}</option>`).join("");
+
+  renderClaims(data);
+  renderSpreads(spreads);
+
+  document.getElementById("footnote").innerHTML = isReal
+    ? "Margin = reimbursement − acquisition cost, per fill. Does not subtract dispensing labor, so true margin is slightly tighter. Underwater means paid below our net cost. \"Recoverable\" depends on the cause — a cash price you set is fixable today; a PBM rate may not be."
+    : "Sample figures for demonstration. The mechanism is real; the numbers are not. Drop in a BestRX export (NDC, plan, fills, reimbursement, cost) and these become actual findings.";
+}
+
+function renderClaims(data){
+  const underOnly=document.getElementById("underOnly").checked;
+  const pf=document.getElementById("planFilter").value;
+  let r=[...data];
+  if(underOnly) r=r.filter(x=>x.under);
+  if(pf) r=r.filter(x=>x.plan===pf);
+  r.sort((a,b)=>{const v=typeof a[sortKey]==="string"?a[sortKey].localeCompare(b[sortKey]):a[sortKey]-b[sortKey];return sortAsc?v:-v;});
+  const tb=document.getElementById("claimRows");
+  if(!r.length){tb.innerHTML='<tr><td colspan="9" class="empty">No claims match — try unchecking "Underwater only".</td></tr>';return;}
+  tb.innerHTML=r.map(x=>`
+    <tr class="${x.under?'under':''}">
+      <td class="l drug">${x.drug}</td>
+      <td class="l ndc">${x.ndc}</td>
+      <td class="l"><span class="pill">${x.plan}</span></td>
+      <td class="num">${x.fills}</td>
+      <td class="num">${money(x.cost)}</td>
+      <td class="num">${money(x.reimb)}</td>
+      <td class="num ${x.under?'neg':'pos'}">${money(x.margin)}</td>
+      <td class="num ${x.under?'neg':'pos'}">${money0(x.monthly)}</td>
+      <td class="l"><span class="status ${x.under?'u':'o'}">${x.under?'Under':'OK'}</span></td>
+    </tr>`).join("");
+}
+
+function renderSpreads(spreads){
+  const p=document.getElementById("spreadPanel");
+  if(!spreads.length){p.innerHTML='<div class="empty">No drugs billed to multiple plans in this data.</div>';return;}
+  const maxAbs=Math.max(...spreads.flatMap(g=>g.items.map(i=>Math.abs(i.margin))),1);
+  p.innerHTML=spreads.map(g=>`
+    <div class="spreadrow">
+      <div class="spreadhead"><span class="nm">${g.drug}</span><span class="gap">spread ${money(g.gap)}/fill</span></div>
+      <div class="payers">
+        ${g.items.sort((a,b)=>b.margin-a.margin).map(i=>{
+          const w=Math.min(Math.abs(i.margin)/maxAbs,1)*50;
+          const fill=i.margin>=0?`<div class="pfill p" style="width:${w}%"></div>`:`<div class="pfill n" style="width:${w}%"></div>`;
+          return `<div class="prow"><span class="pn">${i.plan}</span>
+            <div class="ptrack"><div class="pmid"></div>${fill}</div>
+            <span class="pv ${i.margin>=0?'pos':'neg'}">${money(i.margin)}</span></div>`;
+        }).join("")}
+      </div>
+    </div>`).join("");
+}
+
+// control listeners
+document.getElementById("underOnly").onchange=()=>renderClaims(computed());
+document.getElementById("planFilter").onchange=()=>renderClaims(computed());
+document.querySelectorAll("th.sortable").forEach(th=>th.onclick=()=>{
+  const k=th.dataset.k;if(sortKey===k)sortAsc=!sortAsc;else{sortKey=k;sortAsc=true;}renderClaims(computed());
+});
+
+// boot with sample
+document.getElementById("sampleBtn").click();
+</script>
+</body>
+</html>

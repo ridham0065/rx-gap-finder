@@ -1,0 +1,30 @@
+NDC #,Drug Name,Plan,Date Range,Total Rxs,Days Supply,Acq Cost,Total Paid
+59651-0854-99,Metformin HCL 500mg,Aetna,05/01/2026-05/31/2026,75,30,1.2,2.8
+59651-0854-99,Metformin HCL 500mg,Geisinger HP,05/01/2026-05/31/2026,30,30,1.2,0.95
+59651-0854-99,Metformin HCL 500mg,Gold Club (cash),05/01/2026-05/31/2026,25,30,1.2,4
+59651-0856-99,Metformin HCL 1000mg,Aetna,05/01/2026-05/31/2026,60,30,1.45,3.1
+59651-0856-99,Metformin HCL 1000mg,Geisinger HP,05/01/2026-05/31/2026,25,30,1.45,1.1
+72205-0022-99,Atorvastatin 10mg,Navitus,05/01/2026-05/31/2026,45,30,2.5,4.2
+72205-0022-99,Atorvastatin 10mg,Aetna,05/01/2026-05/31/2026,40,30,2.5,3.1
+72205-0024-99,Atorvastatin Calcium 40mg,Geisinger HP,05/01/2026-05/31/2026,30,30,3.1,2.7
+31722-0713-10,Pantoprazole ER 40mg,Aetna,05/01/2026-05/31/2026,35,30,4.2,3.3
+31722-0713-10,Pantoprazole ER 40mg,Navitus,05/01/2026-05/31/2026,20,30,4.2,5.1
+31722-0713-10,Pantoprazole ER 40mg,Gold Club (cash),05/01/2026-05/31/2026,12,30,4.2,6
+68382-0132-10,Tamsulosin 0.4mg,Aetna,05/01/2026-05/31/2026,50,30,2.1,1.4
+68382-0132-10,Tamsulosin 0.4mg,Medicare Part D,05/01/2026-05/31/2026,25,30,2.1,2.45
+64380-0737-06,"Vitamin D 50,000 IU",Medicare Part D,05/01/2026-05/31/2026,35,30,0.85,0.4
+55111-0644-10,Omeprazole DR 20mg,Aetna,05/01/2026-05/31/2026,35,30,2.8,3.6
+55111-0644-10,Omeprazole DR 20mg,Navitus,05/01/2026-05/31/2026,20,30,2.8,2.35
+60505-0829-01,Fluticasone Nasal Spray,Navitus,05/01/2026-05/31/2026,35,30,12,9.5
+69097-0128-15,Amlodipine Besylate 10mg,Aetna,05/01/2026-05/31/2026,30,30,1.1,2.2
+23155-0008-10,Hydrochlorothiazide 25mg,Medicare Part D,05/01/2026-05/31/2026,30,30,0.95,1.6
+43598-0977-10,Diclofenac Sodium Gel 1% (Dr. Reddys),Aetna,05/01/2026-05/31/2026,28,30,18,11.2
+43598-0977-10,Diclofenac Sodium Gel 1% (Dr. Reddys),Navitus,05/01/2026-05/31/2026,22,30,18,14.5
+43598-0977-10,Diclofenac Sodium Gel 1% (Dr. Reddys),Medicare Part D,05/01/2026-05/31/2026,18,30,18,10.8
+00168-0366-42,Arthritis Pain Relief Gel 1% (Diclofenac),Aetna,05/01/2026-05/31/2026,12,30,11.5,18.2
+00168-0366-42,Arthritis Pain Relief Gel 1% (Diclofenac),Navitus,05/01/2026-05/31/2026,8,30,11.5,21
+00168-0366-42,Arthritis Pain Relief Gel 1% (Diclofenac),Medicare Part D,05/01/2026-05/31/2026,6,30,11.5,17.8
+00904-7590-80,Ferrous Sulfate 325mg,Medicare Part D,05/01/2026-05/31/2026,18,30,0.65,1.4
+00536-1202-07,Lidocaine 4% Topical Solution,Aetna,05/01/2026-05/31/2026,15,30,9.5,6.75
+00536-1202-07,Lidocaine 4% Topical Solution,Navitus,05/01/2026-05/31/2026,10,30,9.5,7.2
+60505-3023-01,Fluticasone Propionate Nasal 50mcg,Aetna,05/01/2026-05/31/2026,20,30,12,18.5
